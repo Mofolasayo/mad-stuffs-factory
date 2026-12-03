@@ -1289,15 +1289,20 @@ async function checkMode() {
   const browser = await connectChrome();
   try {
     const preferred = process.env.FLOW_PROJECT_URL || '';
-    const candidates = flowTargets(browser, preferred).filter(target => {
-      const url = target.url();
-      return preferred ? url.startsWith(preferred) : FLOW_PROJECT.test(url);
-    });
+    if (preferred && preferred.startsWith('https://flow.google.com/project/')) {
+      const page = await openOrCreateProject(browser, preferred);
+      if (await isFlowPageReady(page, 10000)) {
+        process.stdout.write('Google Flow project is ready in signed-in Chrome.\n');
+        return;
+      }
+      throw new FlowAutomationError('The signed-in Google Flow project did not become ready.');
+    }
+    const candidates = flowTargets(browser, preferred).filter(target => FLOW_PROJECT.test(target.url()));
     for (const target of candidates) {
       const page = await target.page().catch(() => null);
       if (!page) continue;
       await page.bringToFront().catch(() => { });
-      if (await isFlowPageReady(page, 5000)) {
+      if (await waitForPrompt(page, 15000)) {
         process.stdout.write('Google Flow project is ready in signed-in Chrome.\n');
         return;
       }

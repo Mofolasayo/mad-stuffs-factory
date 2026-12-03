@@ -44,6 +44,7 @@ class ObjectConfessionsConfigAndFlowTests(unittest.TestCase):
         source = FLOW_JS.read_text(encoding="utf-8")
         self.assertNotIn("targetFilter:", source)
         self.assertIn("hasTargetUrl ? url.startsWith(projectUrl)", source)
+        self.assertIn("await openOrCreateProject(browser, preferred)", source)
         self.assertIn("if (!referenceAsset && !allowTextOnly)", source)
 
     def test_starter_scripts_are_valid_unique_objects_with_bounded_prompts(self):
