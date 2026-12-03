@@ -1,4 +1,4 @@
-"""Compile and optionally publish the weekly horizontal Object Confessions compilation video."""
+"""Compile and optionally publish the weekly horizontal Mad Stuffs compilation video."""
 from __future__ import annotations
 
 import os
@@ -43,7 +43,7 @@ def main() -> None:
     if not posts:
         fail("No eligible non-private Shorts from this week to compile yet.")
 
-    out_mp4 = OUT / f"object-confessions-weekly-{week_tag}.mp4"
+    out_mp4 = OUT / f"mad-stuffs-weekly-{week_tag}.mp4"
     video, title, description = compile_week.build_compilation(posts, cfg, out_mp4, OUT / "weekly_work", now)
     if dry:
         log(f"Weekly compilation dry run OK: {video.name} ({title})")

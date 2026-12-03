@@ -1,4 +1,4 @@
-name: Object Confessions Factory
+name: Mad Stuffs Shorts Factory
 
 on:
   # Uncomment schedule once your new GitHub repo, YouTube OAuth secrets, and Mac runner are linked:
@@ -33,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: object-confessions-factory
+  group: mad-stuffs-factory
   cancel-in-progress: true
 
 jobs:
@@ -87,7 +87,7 @@ jobs:
         if: always()
         run: |
           mkdir -p state content/generated
-          git config user.name "object-confessions-bot"
+          git config user.name "mad-stuffs-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/
           if [ "$DRY_RUN" != "1" ]; then git add content/generated; fi
@@ -103,7 +103,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: object-short-${{ github.run_number }}
+          name: mad-stuffs-short-${{ github.run_number }}
           path: out/*.mp4
           retention-days: 7
           if-no-files-found: ignore

@@ -32,7 +32,8 @@ class ObjectConfessionsConfigAndFlowTests(unittest.TestCase):
         self.assertEqual(vg["reference_asset"], "")
         self.assertEqual(vg["max_scenes"], 1)
         self.assertIsNone(re.search(r"\bai\b", CFG["description_footer"], re.I))
-        self.assertIn("object-confessions", str(pipeline_main.ARCHIVE))
+        self.assertEqual(CFG["channel_name"], "Mad Stuffs")
+        self.assertIn("mad-stuffs", str(pipeline_main.ARCHIVE))
 
         project_state = json.loads((ROOT / "state" / "flow_project.json").read_text(encoding="utf-8"))
         self.assertTrue(project_state["project_url"].startswith("https://flow.google.com/project/"))

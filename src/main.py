@@ -18,7 +18,7 @@ from .util import ROOT, fail, load_json, log, save_json
 
 STATE = ROOT / "state" / "posted.json"
 OUT = ROOT / "out"
-ARCHIVE = Path.home() / ".cache" / "object-confessions" / "archive"
+ARCHIVE = Path.home() / ".cache" / "mad-stuffs" / "archive"
 
 
 def summary(md: str) -> None:

@@ -1,5 +1,5 @@
 {
-  "channel_name": "Object Confessions",
+  "channel_name": "Mad Stuffs",
   "content_mode": "talking_everyday_objects",
   "campaign_days": 30,
   "max_posts_per_day": 1,
@@ -36,7 +36,7 @@
   },
   "gemini_model": "gemini-2.5-flash",
   "default_tags": [
-    "Object Confessions",
+    "Mad Stuffs",
     "talking objects",
     "everyday objects",
     "animated comedy",
@@ -44,5 +44,5 @@
     "short joke",
     "shorts"
   ],
-  "description_footer": "Original 8-second animated confessions from everyday things.\nNew episodes every day."
+  "description_footer": "Original 8-second animated comedy from Mad Stuffs.\nNew talking object episodes every day."
 }

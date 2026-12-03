@@ -1,4 +1,4 @@
-"""Combine the week's Object Confessions Shorts into one landscape 16:9 YouTube compilation video."""
+"""Combine the week's Mad Stuffs Shorts into one landscape 16:9 YouTube compilation video."""
 from __future__ import annotations
 
 import shutil
@@ -69,7 +69,7 @@ def _outro_slate_mp4(out_mp4: Path, work: Path, channel_name: str) -> Path:
     draw.rounded_rectangle((180, 260, 1740, 820), radius=48, fill=(30, 41, 59), outline=(250, 204, 21), width=8)
     big_font = _load_font(74)
     sub_font = _load_font(42)
-    draw.text((960, 460), "EVERYDAY OBJECTS HAVE SPOKEN!", font=big_font, fill=(250, 204, 21), anchor="mm")
+    draw.text((960, 460), "MAD STUFFS — EVERYTHING SPEAKS!", font=big_font, fill=(250, 204, 21), anchor="mm")
     draw.text((960, 610), f"SUBSCRIBE TO {channel_name.upper()}", font=sub_font, fill=(255, 255, 255), anchor="mm")
     slate_png = work / "weekly_outro.png"
     img.save(slate_png, "PNG")
@@ -152,7 +152,7 @@ def build_compilation(posts: list[dict], cfg: dict, out_mp4: Path, work: Path, n
         acc_sec += dur
         segments.append(seg)
 
-    slate = _outro_slate_mp4(work / "slate.mp4", work, cfg.get("channel_name", "Object Confessions"))
+    slate = _outro_slate_mp4(work / "slate.mp4", work, cfg.get("channel_name", "Mad Stuffs"))
     segments.append(slate)
 
     concat_list = work / "concat.txt"
@@ -168,9 +168,9 @@ def build_compilation(posts: list[dict], cfg: dict, out_mp4: Path, work: Path, n
     )
 
     date_label = now.strftime("%b %d")
-    title = f"Everyday Objects Confessions Weekly ({len(posts)} Episodes!) — {date_label}"
+    title = f"Mad Stuffs Weekly Compilation ({len(posts)} Episodes!) — {date_label}"
     description = (
-        f"Every honest everyday-object confession from this week in one 16:9 compilation!\n\n"
+        f"Every relatable everyday-object rant from Mad Stuffs this week in one 16:9 compilation!\n\n"
         f"Chapters:\n" + "\n".join(chapters) + f"\n\n{cfg['description_footer']}\n\n#Animation #Comedy #Compilation"
     )
     return out_mp4, title, description
