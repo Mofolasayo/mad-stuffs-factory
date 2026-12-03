@@ -1,0 +1,8 @@
+edge-tts>=7.4.2,<8
+google-api-python-client>=2.150,<3
+google-auth>=2.35,<3
+# cryptography 49+ no longer publishes Intel macOS wheels; keep the X64 runner
+# on the last universal2 wheel series instead of compiling against local OpenSSL.
+cryptography>=41.0.5,<49
+Pillow>=10
+imageio-ffmpeg>=0.6,<0.9

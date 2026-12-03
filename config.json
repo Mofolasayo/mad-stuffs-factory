@@ -1,0 +1,48 @@
+{
+  "channel_name": "Object Confessions",
+  "content_mode": "talking_everyday_objects",
+  "campaign_days": 30,
+  "max_posts_per_day": 1,
+  "day_rollover_hour_utc": 4,
+  "slots_utc": [
+    { "name": "afternoon", "start_hour": 14, "end_hour": 19 },
+    { "name": "evening", "start_hour": 19, "end_hour": 26 }
+  ],
+  "min_gap_minutes": 45,
+  "privacy_status": "public",
+  "contains_synthetic_media": false,
+  "category_id": "23",
+  "language": "en",
+  "sfx": {
+    "enabled": true,
+    "chuckle_native_volume": 0.68,
+    "laugh_native_volume": 0.72
+  },
+  "video": { "width": 1080, "height": 1920, "fps": 30, "target_seconds": 8, "max_seconds": 58 },
+  "video_generation": {
+    "enabled": true,
+    "provider": "google_flow_ui",
+    "model": "Omni 1.2 Flash",
+    "silent_videos": false,
+    "allow_text_only": true,
+    "resolution": "720p",
+    "reference_asset": "",
+    "reference_file": "",
+    "continuity_mode": "ingredients",
+    "clip_seconds": 8,
+    "max_scenes": 1,
+    "timeout_seconds": 1800,
+    "poll_seconds": 10
+  },
+  "gemini_model": "gemini-2.5-flash",
+  "default_tags": [
+    "Object Confessions",
+    "talking objects",
+    "everyday objects",
+    "animated comedy",
+    "relatable",
+    "short joke",
+    "shorts"
+  ],
+  "description_footer": "Original 8-second animated confessions from everyday things.\nNew episodes every day."
+}

@@ -1,0 +1,109 @@
+name: Object Confessions Factory
+
+on:
+  # Uncomment schedule once your new GitHub repo, YouTube OAuth secrets, and Mac runner are linked:
+  # Staggered at :22 and :52 so it never collides with Max & Bea's :07/:37 Chrome Flow window.
+  # schedule:
+  #   - cron: "22,52 14-23 * * *"
+  #   - cron: "22,52 0-1 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Render only - do NOT upload (download the video from Artifacts)"
+        type: boolean
+        default: true
+      force:
+        description: "Post now, ignoring the posting windows"
+        type: boolean
+        default: false
+      catch_up:
+        description: "Fill an early/missed posting slot while respecting the daily cap and spacing"
+        type: boolean
+        default: false
+      script_id:
+        description: "Optional specific script ID to produce or publish (leave blank for next script)"
+        type: string
+        default: ""
+      use_archive:
+        description: "Reuse pre-mastered local archive video if available instead of regenerating in Flow"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: object-confessions-factory
+  cancel-in-progress: true
+
+jobs:
+  produce:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: [self-hosted, macOS, X64]
+    timeout-minutes: 120
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+      FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '0' }}
+      CATCH_UP: ${{ github.event_name == 'workflow_dispatch' && inputs.catch_up && '1' || '0' }}
+      FORCE_SCRIPT_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.script_id || '' }}
+      USE_ARCHIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.use_archive && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install the Chrome browser client
+        run: npm ci --omit=dev --cache "$RUNNER_TEMP/npm-cache"
+
+      - name: Create isolated Python environment
+        run: |
+          PYTHON_BIN="$(command -v python3.14 || command -v python3 || true)"
+          if [ -z "$PYTHON_BIN" ]; then echo "Python 3.12+ is required on the Mac runner" >&2; exit 1; fi
+          "$PYTHON_BIN" -c 'import sys; print(sys.version); sys.version_info >= (3, 12) or sys.exit("Python 3.12+ is required on the Mac runner")'
+          "$PYTHON_BIN" -m venv .venv
+          .venv/bin/python -m pip install --no-cache-dir --upgrade pip
+          .venv/bin/python -m pip install --no-cache-dir -r requirements.txt
+
+      - name: Check the existing signed-in Chrome session
+        if: ${{ env.USE_ARCHIVE != '1' }}
+        run: .venv/bin/python scripts/check_flow_browser.py
+
+      - name: Self-test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: .venv/bin/python -m unittest discover tests
+
+      - name: Produce and publish
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: .venv/bin/python -m src.main
+
+      - name: Save progress to the repo
+        if: always()
+        run: |
+          mkdir -p state content/generated
+          git config user.name "object-confessions-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/
+          if [ "$DRY_RUN" != "1" ]; then git add content/generated; fi
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update posting log [skip ci]"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q && git push -q && exit 0
+            echo "Push failed, retrying in $((i*10))s"; sleep $((i*10))
+          done
+          exit 1
+
+      - name: Keep the rendered video for 7 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: object-short-${{ github.run_number }}
+          path: out/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,194 @@
+[
+  {
+    "id": "obj-001-fridge-pizza",
+    "format": "comedy_8s",
+    "title": "2 AM Leftover Pizza Speaks Out",
+    "object_name": "a cold half-eaten pepperoni pizza slice with glossy expressive eyes, thick curved eyebrows, tiny arms, and an animated mouth sitting on a ceramic plate inside a glowing refrigerator",
+    "setting": "Cold glowing refrigerator interior at 2 AM with softly blurred milk cartons, condiments, and warm hallway light spilling in as the fridge door opens",
+    "voice": "deep tired sarcastic adult male baritone voice",
+    "reaction": "Crosses tiny arms and rolls its eyes sideways while shivering softly as the fridge light hums",
+    "sfx_hint": "refrigerator door seal suction creak and cold hum",
+    "sentences": [
+      "It's 2 AM. No new food spawned since midnight. Eat me or shut the door."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["talking pizza", "2am fridge", "relatable comedy", "everyday objects"],
+    "hashtags": ["#Comedy", "#Relatable", "#Shorts"]
+  },
+  {
+    "id": "obj-002-battery-one-percent",
+    "format": "comedy_8s",
+    "title": "1% Phone Battery Final Warning",
+    "object_name": "a sleek smartphone character with big panicked cartoon eyes, sweating forehead, tiny shaky arms, and an animated mouth on its glowing red 1% battery screen",
+    "setting": "Dimly lit cozy bedroom wooden nightstand next to an unplugged charging cable lying peacefully out of reach",
+    "voice": "frazzled urgent young adult male voice",
+    "reaction": "Gasps dramatically as its screen flickers to black and drops onto the nightstand with a tiny chime",
+    "sfx_hint": "low-battery warning ding followed by clean screen power-off chime",
+    "sentences": [
+      "One percent left, and you open a video? Plug me in right now or I'm done."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["one percent battery", "phone problems", "talking objects", "relatable"],
+    "hashtags": ["#Comedy", "#PhoneProblems", "#Shorts"]
+  },
+  {
+    "id": "obj-003-gym-dumbbell",
+    "format": "comedy_8s",
+    "title": "The Dusty Bedroom Dumbbell",
+    "object_name": "a heavy black hex gym dumbbell character with grumpy half-shut cartoon eyes, thick brows, dust puff on its shoulder, tiny arms on hips, and a bold expressive mouth",
+    "setting": "Warm sunny bedroom corner beside a neatly tucked bed and soft blurred wooden baseboard",
+    "voice": "deep gruff coach-style adult male baritone voice",
+    "reaction": "Blows a tiny cloud of dust off its own handle and shakes its head unimpressed",
+    "sfx_hint": "heavy rubber thud and soft puff of dust",
+    "sentences": [
+      "Day forty-two of calling me room decor. Even the spiderwebs lift more weight than you."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["gym humor", "home workout", "talking dumbbell", "relatable"],
+    "hashtags": ["#FitnessHumor", "#Comedy", "#Shorts"]
+  },
+  {
+    "id": "obj-004-missing-sock",
+    "format": "comedy_8s",
+    "title": "Where Your Left Sock Went",
+    "object_name": "a cozy striped blue cotton sock character wearing tiny sunglasses, smug expressive eyes, little hands behind its head, and a cheeky animated grin",
+    "setting": "Dusty cozy hidden hideout underneath a wooden bedframe with warm golden rim light and a mini cardboard lounger",
+    "voice": "cheerful sneaky bright female voice",
+    "reaction": "Slides its sunglasses down, winks knowingly at the camera, and leans back smugly",
+    "sfx_hint": "soft sliding fabric swoosh",
+    "sentences": [
+      "Relax, the dryer didn't eat me. I just quit unpaid foot duty permanently."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["missing sock", "laundry humor", "talking sock", "relatable comedy"],
+    "hashtags": ["#Laundry", "#Comedy", "#Shorts"]
+  },
+  {
+    "id": "obj-005-iced-coffee",
+    "format": "comedy_8s",
+    "title": "The $8 Iced Latte Truth",
+    "object_name": "a clear plastic iced coffee cup character packed with shiny ice cubes, green straw hat tip, expressive glossy eyes, swirling caramel expression, and tiny sassy arms",
+    "setting": "Bright sun-drenched wooden desk beside a softly blurred closed laptop and morning notebook",
+    "voice": "sassy confident bright adult female voice",
+    "reaction": "Tilts smugly so its ice cubes clink loudly inside the cup while raising one eyebrow",
+    "sfx_hint": "crisp ice cubes rattling inside plastic cup",
+    "sentences": [
+      "I am ninety percent ice, ten percent milk, and somehow cost your whole lunch budget."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["iced coffee", "coffee addiction", "relatable humor", "talking coffee"],
+    "hashtags": ["#Coffee", "#Relatable", "#Shorts"]
+  },
+  {
+    "id": "obj-006-snooze-alarm",
+    "format": "comedy_8s",
+    "title": "Alarm Clock After Six Snoozes",
+    "object_name": "a classic round pastel alarm clock character with frantic wide eyes, trembling top bells, expressive eyebrows, tiny exasperated arms, and animated front mouth",
+    "setting": "Soft morning sunlight hitting a warm cream bedroom nightstand beside a messy cozy pillow",
+    "voice": "exhausted fast-paced adult male voice",
+    "reaction": "Throws both little hands up in defeat and stops ringing with a tiny exhausted sigh",
+    "sfx_hint": "quick mechanical bell ding stopping abruptly",
+    "sentences": [
+      "Six snoozes in forty minutes? Admit you are not waking up and leave me alone."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["morning alarm", "snooze button", "morning mood", "relatable"],
+    "hashtags": ["#Morning", "#Comedy", "#Shorts"]
+  },
+  {
+    "id": "obj-007-laundry-chair",
+    "format": "comedy_8s",
+    "title": "The Bedroom Laundry Chair",
+    "object_name": "a sturdy wooden bedroom chair buried under folded-nowhere hoodies and jeans, with big tired cartoon eyes peeking out from the backrest and drooping wooden armrests",
+    "setting": "Cozy warm bedroom corner beside a softly blurred empty closet with half-open doors",
+    "voice": "weary dramatic deep adult male baritone voice",
+    "reaction": "Slumps slightly under a falling hoodie sleeve and stares sadly toward the empty closet",
+    "sfx_hint": "soft cloth rustle and subtle wooden chair creak",
+    "sentences": [
+      "I haven't seen sunlight since October. Put these jeans in a drawer before I collapse."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["the chair", "laundry pile", "bedroom humor", "everyday things"],
+    "hashtags": ["#Relatable", "#Comedy", "#Shorts"]
+  },
+  {
+    "id": "obj-008-empty-shampoo",
+    "format": "comedy_8s",
+    "title": "The Empty Shampoo Bottle",
+    "object_name": "a glossy teal shampoo bottle character upside down with watery bubbles inside, dizzy goofy eyes, dripping flip-cap chin, and dramatic expressive hands",
+    "setting": "Warm steamy tiled bathroom shower shelf with soft water droplets glistening in warm light",
+    "voice": "dramatic bubbling bright young female voice",
+    "reaction": "Gives one sad watery squirt-bubble sound and flops onto its side dramatically",
+    "sfx_hint": "empty plastic bottle puff and single water drop plop",
+    "sentences": [
+      "Stop adding tap water and shaking me upside down. I expired three showers ago."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["empty shampoo", "bathroom humor", "talking objects", "relatable"],
+    "hashtags": ["#Comedy", "#Relatable", "#Shorts"]
+  },
+  {
+    "id": "obj-009-office-printer",
+    "format": "comedy_8s",
+    "title": "Office Printer Before a Meeting",
+    "object_name": "a boxy white-and-gray office printer character with smug squinting cartoon eyes, blinking orange alert light nose, paper-tray grinning mouth, and tiny crossed arms",
+    "setting": "Clean modern office desk beside a warm coffee mug and softly blurred glass meeting room",
+    "voice": "smug dry deadpan adult male voice",
+    "reaction": "Spits out one tiny blank paper sheet with a cheeky beep and blinks smugly",
+    "sfx_hint": "printer whirring beep and paper slide sound",
+    "sentences": [
+      "Oh, five minutes late for a big meeting? Cool. Let me pretend paper is jammed."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["office humor", "printer jam", "work life", "talking objects"],
+    "hashtags": ["#WorkHumor", "#Comedy", "#Shorts"]
+  },
+  {
+    "id": "obj-010-tangled-earbuds",
+    "format": "comedy_8s",
+    "title": "Wired Earbuds Out of Your Pocket",
+    "object_name": "a knotted ball of white wired earbuds shaped like a pretzel character with dizzy spiraling cartoon eyes, tangled wire arms, and a cheeky expressive grin",
+    "setting": "Warm rustic wooden cafe table beside an open jacket pocket and sunlight",
+    "voice": "playful mischievous bright female voice",
+    "reaction": "Ties one extra tiny knot in its own cord and grins shamelessly",
+    "sfx_hint": "tiny springy wire boing sound",
+    "sentences": [
+      "You wrapped me neatly for three seconds. Now solve this impossible knot like a detective."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["earbuds", "tangled wires", "everyday annoyance", "animated short"],
+    "hashtags": ["#Comedy", "#Relatable", "#Shorts"]
+  },
+  {
+    "id": "obj-011-bathroom-scale",
+    "format": "comedy_8s",
+    "title": "Bathroom Scale After Midnight Pizza",
+    "object_name": "a glossy digital bathroom scale character with calm blinking cartoon eyes, raised eyebrow, red LED mouth numbers, and tiny apologetic hands up",
+    "setting": "Bright clean tiled bathroom floor bathed in crisp morning light",
+    "voice": "polite deadpan calm adult male baritone voice",
+    "reaction": "Shows tiny winking eyes as its weight display ticks softly without blinking",
+    "sfx_hint": "soft digital beep ding",
+    "sentences": [
+      "Hey, you ate a whole pizza at midnight. Don't glare at me, I just do math."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["bathroom scale", "midnight snack", "relatable comedy", "talking scale"],
+    "hashtags": ["#Comedy", "#Relatable", "#Shorts"]
+  },
+  {
+    "id": "obj-012-grocery-bag",
+    "format": "comedy_8s",
+    "title": "The Forgotten Reusable Bag",
+    "object_name": "a neatly folded green canvas grocery tote bag character with unimpressed wide cartoon eyes, tiny hands on hips, and a sarcastic expressive mouth",
+    "setting": "Inside a clean open car trunk looking out at softly blurred grocery store parking lot lights",
+    "voice": "dry sarcastic bright female voice",
+    "reaction": "Waves one handle sarcastically and flops back down inside the trunk corner",
+    "sfx_hint": "crisp canvas rustle and soft car trunk click",
+    "sentences": [
+      "Have fun buying new plastic bags inside! I will just chill right here in the trunk."
+    ],
+    "laugh_cues": [{"after": 0, "style": "chuckle"}],
+    "tags": ["grocery shopping", "reusable bag", "relatable humor", "talking objects"],
+    "hashtags": ["#GroceryRun", "#Comedy", "#Shorts"]
+  }
+]
