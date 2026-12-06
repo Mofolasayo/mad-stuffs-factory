@@ -355,6 +355,32 @@ async function isFlowPageReady(page, timeoutMs = 5000) {
   }
 }
 
+async function dismissFlowDialogs(page) {
+  for (let step = 0; step < 5; step++) {
+    const actionPoint = await page.evaluate(() => {
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"],mat-dialog-container,.cdk-overlay-pane')).filter(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return false;
+        return /What['’]s new|Side-by-side Tools|Get started|Release notes/i.test(el.innerText || '');
+      });
+      if (!dialogs.length) return null;
+      const btns = dialogs.flatMap(d => Array.from(d.querySelectorAll('button,[role="button"]')));
+      const pick = re => btns.find(b => {
+        const r = b.getBoundingClientRect();
+        const disabled = b.disabled || b.getAttribute('aria-disabled') === 'true';
+        return r.width > 0 && r.height > 0 && !disabled && re.test((b.innerText || b.getAttribute('aria-label') || '').trim());
+      });
+      const target = pick(/^Get started$/i) || pick(/^(Close|Dismiss|Got it|Done|Skip)$/i) || pick(/^Next$/i);
+      if (!target) return null;
+      const r = target.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }).catch(() => null);
+    if (!actionPoint) break;
+    await page.mouse.click(actionPoint.x, actionPoint.y);
+    await delay(300);
+  }
+}
+
 async function openOrCreateProject(browser, projectUrl) {
   currentStage = 'opening the Flow project';
   const hasTargetUrl = Boolean(projectUrl && projectUrl.startsWith('https://flow.google.com/project/'));
@@ -396,6 +422,7 @@ async function openOrCreateProject(browser, projectUrl) {
     await page.bringToFront();
     await page.keyboard.press('Escape');
     await delay(200);
+    await dismissFlowDialogs(page);
     return page;
   }
 
@@ -436,6 +463,7 @@ async function selectVideoModel(page, mode = 'Ingredients', projectUrl = '', mod
   const modelPattern = useOmni ? OMNI_FLASH_PATTERN : VEO_LITE_PATTERN;
   await page.keyboard.press('Escape');
   await delay(200);
+  await dismissFlowDialogs(page);
   if (page.url().includes('/edit/')) {
     const targetUrl = (projectUrl && projectUrl.startsWith('https://flow.google.com/project/'))
       ? projectUrl
@@ -1034,11 +1062,25 @@ async function snapshotVideoTiles(page) {
     const first = document.querySelector('flow-grid-tile-container');
     if (first) first.scrollIntoView({ block: 'start', behavior: 'instant' });
   });
-  await delay(300);
+  const loadDeadline = Date.now() + 2500;
+  while (Date.now() < loadDeadline) {
+    const loaded = await page.evaluate(() => {
+      const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container')).slice(0, 4);
+      const videoImgs = tiles
+        .map(tile => tile.querySelector('flow-video-tile img[alt="Generated video thumbnail"]'))
+        .filter(Boolean);
+      return videoImgs.every(img => img.src && img.complete && img.naturalWidth > 0);
+    });
+    if (loaded) break;
+    await delay(200);
+  }
   return page.evaluate(() => {
     const srcs = [];
     const topVideoSrcs = [];
     const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container'));
+    // Track exact DOM nodes so refreshing an older tile's signed thumbnail URL cannot spoof a new clip.
+    window.__sfPriorTileSet = new WeakSet(tiles);
+    window.__sfPriorTopTile = tiles[0] || null;
     for (const tile of tiles) {
       const img = tile.querySelector('flow-video-tile img[alt="Generated video thumbnail"]');
       if (img && img.src) {
@@ -1069,20 +1111,26 @@ async function waitForNewVideoTile(page, snapshot) {
       if (tiles[0]) {
         tiles[0].scrollIntoView({ block: 'start', behavior: 'instant' });
       }
-      // Flow prepends new generations at the top of the grid; ignore lazy-loaded older tiles below the prior top video.
-      let anchorIdx = anchorSet.size === 0 ? tiles.length : -1;
+      const priorSet = window.__sfPriorTileSet;
+      const priorTop = window.__sfPriorTopTile;
+      // Flow prepends new generations at the top of the grid; ignore older tiles at or below the prior top tile.
+      let anchorIdx = priorTop ? tiles.indexOf(priorTop) : -1;
       if (anchorIdx < 0) {
-        for (let i = 0; i < tiles.length; i++) {
-          const img = tiles[i].querySelector('flow-video-tile img[alt="Generated video thumbnail"]');
-          if (img && img.src && anchorSet.has(img.src)) {
-            anchorIdx = i;
-            break;
+        anchorIdx = anchorSet.size === 0 ? tiles.length : -1;
+        if (anchorIdx < 0) {
+          for (let i = 0; i < tiles.length; i++) {
+            const img = tiles[i].querySelector('flow-video-tile img[alt="Generated video thumbnail"]');
+            if (img && img.src && anchorSet.has(img.src)) {
+              anchorIdx = i;
+              break;
+            }
           }
         }
       }
       const scanLimit = anchorIdx >= 0 ? Math.min(anchorIdx, 2) : 1;
       for (let i = 0; i < scanLimit; i++) {
         const tile = tiles[i];
+        if (priorSet && priorSet.has(tile)) continue;
         const videoTile = tile.querySelector('flow-video-tile');
         if (!videoTile) continue;
         const img = videoTile.querySelector('img[alt="Generated video thumbnail"]');
@@ -1425,16 +1473,32 @@ export {
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(error => {
-    if (error instanceof FlowAutomationError) {
-      process.stderr.write(error.message + '\n');
-    } else {
-      const detail = String(error?.message || '').replace(/\s+/g, ' ').trim();
-      process.stderr.write(
-        'Google Flow browser automation failed while ' + currentStage
-        + ' (' + error.constructor.name + (detail ? ': ' + detail : '') + ').\n',
-      );
-    }
-    process.exitCode = 1;
-  });
+  const isCheck = process.argv[2] === '--check';
+  let checkGuard;
+  const runPromise = isCheck
+    ? Promise.race([
+      main(),
+      new Promise((_, reject) => {
+        checkGuard = setTimeout(
+          () => reject(new FlowAutomationError('Google Flow browser check timed out while ' + currentStage + '.')),
+          65000,
+        );
+      }),
+    ])
+    : main();
+  runPromise
+    .finally(() => clearTimeout(checkGuard))
+    .catch(error => {
+      if (error instanceof FlowAutomationError) {
+        process.stderr.write(error.message + '\n');
+      } else {
+        const detail = String(error?.message || '').replace(/\s+/g, ' ').trim();
+        process.stderr.write(
+          'Google Flow browser automation failed while ' + currentStage
+          + ' (' + error.constructor.name + (detail ? ': ' + detail : '') + ').\n',
+        );
+      }
+      process.exitCode = 1;
+      if (isCheck) process.exit(1);
+    });
 }
