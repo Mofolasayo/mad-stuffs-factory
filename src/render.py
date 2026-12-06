@@ -244,7 +244,9 @@ def render_native_audio(clip: Path, out: Path, cfg: dict, laugh_style: str | Non
     laugh_dur = media_duration(laugh_wav)
     speech_end = _detect_speech_end(clip, clip_dur)
     laugh_start = max(speech_end + 0.08, 0.2)
-    end_total = max(clip_dur, laugh_start + laugh_dur + 0.12)
+    raw_end = laugh_start + laugh_dur + 0.12
+    # Cap frozen tail padding on full ~8s Flow clips so Shorts end crisply and loop smoothly.
+    end_total = max(clip_dur, min(clip_dur + 0.45, raw_end) if clip_dur >= 7.0 else raw_end)
     pad_s = max(0.0, end_total - clip_dur)
     style_key = laugh_wav.stem
     default_gain = 0.72 if style_key == "laugh" else 0.68
@@ -252,7 +254,8 @@ def render_native_audio(clip: Path, out: Path, cfg: dict, laugh_style: str | Non
 
     v_pad = f",tpad=stop_mode=clone:stop_duration={pad_s:.3f}" if pad_s > 0.04 else ""
     a_pad = f",apad=pad_dur={pad_s:.3f}" if pad_s > 0.04 else ""
-    fade_out_st = max(0.05, laugh_dur - 0.18)
+    actual_laugh = min(laugh_dur, max(0.25, end_total - laugh_start))
+    fade_out_st = max(0.05, actual_laugh - 0.18)
     delay_ms = int(round(laugh_start * 1000))
     log(
         f"Mastering native-audio Flow Short ({w}x{h} @ {fps}fps, 48kHz stereo, "
