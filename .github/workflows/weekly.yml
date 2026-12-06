@@ -38,28 +38,34 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-
-      - name: Install the Chrome browser client
-        run: npm ci --omit=dev --cache "$RUNNER_TEMP/npm-cache"
-
-      - name: Create isolated Python environment
+      - name: Prepare cached Python environment
         run: |
           PYTHON_BIN="$(command -v python3.14 || command -v python3 || true)"
           if [ -z "$PYTHON_BIN" ]; then echo "Python 3.12+ is required on the Mac runner" >&2; exit 1; fi
           "$PYTHON_BIN" -c 'import sys; print(sys.version); sys.version_info >= (3, 12) or sys.exit("Python 3.12+ is required on the Mac runner")'
-          "$PYTHON_BIN" -m venv .venv
-          .venv/bin/python -m pip install --no-cache-dir --upgrade pip
-          .venv/bin/python -m pip install --no-cache-dir -r requirements.txt
+          VENV_DIR="$HOME/.cache/mad-stuffs/venv"
+          REQ_HASH="$(shasum -a 256 requirements.txt | awk '{print $1}')"
+          if [ ! -x "$VENV_DIR/bin/python" ] || [ "$(cat "$VENV_DIR/.req_sha256" 2>/dev/null)" != "$REQ_HASH" ] || ! "$VENV_DIR/bin/python" -c "import PIL, googleapiclient, imageio_ffmpeg" 2>/dev/null; then
+            rm -rf "$VENV_DIR"
+            "$PYTHON_BIN" -m venv "$VENV_DIR"
+            "$VENV_DIR/bin/python" -m pip install --no-cache-dir --upgrade pip
+            "$VENV_DIR/bin/python" -m pip install --no-cache-dir -r requirements.txt
+            echo "$REQ_HASH" > "$VENV_DIR/.req_sha256"
+          fi
+          rm -rf .venv
+          ln -sfn "$VENV_DIR" .venv
 
       - name: Compile and publish weekly video
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: .venv/bin/python scripts/publish_weekly.py
+        run: |
+          if command -v caffeinate >/dev/null 2>&1; then
+            caffeinate -dims .venv/bin/python scripts/publish_weekly.py
+          else
+            .venv/bin/python scripts/publish_weekly.py
+          fi
 
       - name: Save weekly posting log
         if: always()

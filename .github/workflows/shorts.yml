@@ -1,11 +1,10 @@
 name: Mad Stuffs Shorts Factory
 
 on:
-  # Uncomment schedule once your new GitHub repo, YouTube OAuth secrets, and Mac runner are linked:
-  # Staggered at :22 and :52 so it never collides with Max & Bea's :07/:37 Chrome Flow window.
+  # Uncomment schedule once your Episode #1 dry-run passes cleanly:
+  # Staggered at :42 during awake afternoon/evening hours so it never collides with Max & Bea's :17 Flow window.
   # schedule:
-  #   - cron: "22,52 14-23 * * *"
-  #   - cron: "22,52 0-1 * * *"
+  #   - cron: "42 16-22 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -50,41 +49,83 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-
-      - name: Install the Chrome browser client
-        run: npm ci --omit=dev --cache "$RUNNER_TEMP/npm-cache"
-
-      - name: Create isolated Python environment
+      - name: Prepare cached Python environment
         run: |
           PYTHON_BIN="$(command -v python3.14 || command -v python3 || true)"
           if [ -z "$PYTHON_BIN" ]; then echo "Python 3.12+ is required on the Mac runner" >&2; exit 1; fi
           "$PYTHON_BIN" -c 'import sys; print(sys.version); sys.version_info >= (3, 12) or sys.exit("Python 3.12+ is required on the Mac runner")'
-          "$PYTHON_BIN" -m venv .venv
-          .venv/bin/python -m pip install --no-cache-dir --upgrade pip
-          .venv/bin/python -m pip install --no-cache-dir -r requirements.txt
+          VENV_DIR="$HOME/.cache/mad-stuffs/venv"
+          REQ_HASH="$(shasum -a 256 requirements.txt | awk '{print $1}')"
+          if [ ! -x "$VENV_DIR/bin/python" ] || [ "$(cat "$VENV_DIR/.req_sha256" 2>/dev/null)" != "$REQ_HASH" ] || ! "$VENV_DIR/bin/python" -c "import PIL, googleapiclient, imageio_ffmpeg" 2>/dev/null; then
+            rm -rf "$VENV_DIR"
+            "$PYTHON_BIN" -m venv "$VENV_DIR"
+            "$VENV_DIR/bin/python" -m pip install --no-cache-dir --upgrade pip
+            "$VENV_DIR/bin/python" -m pip install --no-cache-dir -r requirements.txt
+            echo "$REQ_HASH" > "$VENV_DIR/.req_sha256"
+          fi
+          rm -rf .venv
+          ln -sfn "$VENV_DIR" .venv
+
+      - name: Check if scheduled Short is due
+        id: due
+        run: .venv/bin/python scripts/check_due.py
+
+      - uses: actions/setup-node@v6
+        if: ${{ steps.due.outputs.due == 'true' && env.USE_ARCHIVE != '1' }}
+        with:
+          node-version: "24"
+
+      - name: Prepare cached Chrome browser client
+        if: ${{ steps.due.outputs.due == 'true' && env.USE_ARCHIVE != '1' }}
+        run: |
+          NM_DIR="$HOME/.cache/mad-stuffs/node_modules"
+          LOCK_HASH="$(shasum -a 256 package-lock.json | awk '{print $1}')"
+          if [ ! -d "$NM_DIR/puppeteer-core" ] || [ "$(cat "$NM_DIR/.lock_sha256" 2>/dev/null)" != "$LOCK_HASH" ]; then
+            npm ci --omit=dev --cache "$RUNNER_TEMP/npm-cache"
+            mkdir -p "$HOME/.cache/mad-stuffs"
+            rm -rf "$NM_DIR"
+            mv node_modules "$NM_DIR"
+            echo "$LOCK_HASH" > "$NM_DIR/.lock_sha256"
+          fi
+          rm -rf node_modules
+          ln -sfn "$NM_DIR" node_modules
 
       - name: Check the existing signed-in Chrome session
-        if: ${{ env.USE_ARCHIVE != '1' }}
-        run: .venv/bin/python scripts/check_flow_browser.py
+        if: ${{ steps.due.outputs.due == 'true' && env.USE_ARCHIVE != '1' }}
+        run: |
+          if command -v caffeinate >/dev/null 2>&1; then
+            caffeinate -dims .venv/bin/python scripts/check_flow_browser.py
+          else
+            .venv/bin/python scripts/check_flow_browser.py
+          fi
 
       - name: Self-test
+        if: ${{ steps.due.outputs.due == 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: .venv/bin/python -m unittest discover tests
+        run: |
+          if command -v caffeinate >/dev/null 2>&1; then
+            caffeinate -dims .venv/bin/python -m unittest discover tests
+          else
+            .venv/bin/python -m unittest discover tests
+          fi
 
       - name: Produce and publish
+        if: ${{ steps.due.outputs.due == 'true' }}
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: .venv/bin/python -m src.main
+        run: |
+          if command -v caffeinate >/dev/null 2>&1; then
+            caffeinate -dims .venv/bin/python -m src.main
+          else
+            .venv/bin/python -m src.main
+          fi
 
       - name: Save progress to the repo
-        if: always()
+        if: ${{ always() && steps.due.outputs.due == 'true' }}
         run: |
           mkdir -p state content/generated
           git config user.name "mad-stuffs-bot"
@@ -100,7 +141,7 @@ jobs:
           exit 1
 
       - name: Keep the rendered video for 7 days
-        if: always()
+        if: ${{ always() && steps.due.outputs.due == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: mad-stuffs-short-${{ github.run_number }}

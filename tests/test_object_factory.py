@@ -138,3 +138,31 @@ class ScheduleAndWeeklyTests(unittest.TestCase):
             self.assertNotIn("#Shorts", title)
             self.assertIn("Chapters:", desc)
             self.assertGreater(media_duration(vid), 3.0)
+
+    def test_ci_check_due_respects_daily_cap_and_dry_run(self):
+        from scripts import check_due
+
+        now = datetime(2026, 12, 6, 17, 42, tzinfo=timezone.utc)
+        done_state = {
+            "campaign_start": "2026-12-06",
+            "posts": [{"date": "2026-12-06", "slot": "afternoon", "script_id": "x", "uploaded_at": now.isoformat()}],
+        }
+        empty_state = {"campaign_start": "2026-12-06", "posts": []}
+
+        class FixedDateTime(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        with mock.patch.object(check_due, "datetime", FixedDateTime), \
+             mock.patch.object(check_due, "load_json", side_effect=[CFG, done_state]), \
+             mock.patch.dict("os.environ", {"DRY_RUN": "0", "FORCE": "0", "FORCE_SCRIPT_ID": ""}, clear=False):
+            self.assertFalse(check_due.check_due())
+
+        with mock.patch.object(check_due, "datetime", FixedDateTime), \
+             mock.patch.object(check_due, "load_json", side_effect=[CFG, empty_state]), \
+             mock.patch.dict("os.environ", {"DRY_RUN": "0", "FORCE": "0", "FORCE_SCRIPT_ID": ""}, clear=False):
+            self.assertTrue(check_due.check_due())
+
+        with mock.patch.dict("os.environ", {"DRY_RUN": "1"}, clear=False):
+            self.assertTrue(check_due.check_due())

@@ -79,17 +79,21 @@ async function connectChrome() {
       protocolTimeout: PROTOCOL_TIMEOUT_MS,
     });
     try {
+      const attemptTimeoutMs = attempt === 1 ? 15000 : 25000;
       return await Promise.race([
         connectPromise,
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error('Timed out attaching to Chrome DevTools')), CONNECT_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error('Timed out attaching to Chrome DevTools')), attemptTimeoutMs);
         }),
       ]);
     } catch {
       // Clean up any late-resolving browser connection so its WebSocket does not linger.
       connectPromise.then(browser => browser.disconnect(), () => { });
       if (attempt < 2) {
-        await delay(1200);
+        if (process.platform === 'darwin') {
+          await execFileAsync('open', ['-g', '-a', 'Google Chrome']).catch(() => { });
+        }
+        await delay(1500);
         continue;
       }
       throw new FlowAutomationError(
