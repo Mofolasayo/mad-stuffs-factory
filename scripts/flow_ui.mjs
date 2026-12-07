@@ -1061,7 +1061,7 @@ async function setPrompt(page, prompt, referenceAsset, referenceFile = '') {
 }
 
 async function snapshotVideoTiles(page) {
-  // Keep row 0 scrolled into view so virtual scrolling does not unload top thumbnails.
+  // Keep row 0 scrolled into view so virtual scrolling does not unload top tiles.
   await page.evaluate(() => {
     const first = document.querySelector('flow-grid-tile-container');
     if (first) first.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -1069,30 +1069,47 @@ async function snapshotVideoTiles(page) {
   const loadDeadline = Date.now() + 2500;
   while (Date.now() < loadDeadline) {
     const loaded = await page.evaluate(() => {
-      const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container')).slice(0, 4);
-      const videoImgs = tiles
-        .map(tile => tile.querySelector('flow-video-tile img[alt="Generated video thumbnail"]'))
-        .filter(Boolean);
-      return videoImgs.every(img => img.src && img.complete && img.naturalWidth > 0);
+      const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container')).slice(0, 6);
+      const videoTiles = tiles.map(t => t.querySelector('flow-video-tile')).filter(Boolean);
+      return videoTiles.every(vt => {
+        const vid = vt.querySelector('video[aria-label="Generated video"],video');
+        if (vid && vid.src && !vid.src.startsWith('blob:')) return true;
+        const img = vt.querySelector('img[alt="Generated video thumbnail"]');
+        return Boolean(img && img.src && img.complete && img.naturalWidth > 0);
+      });
     });
     if (loaded) break;
     await delay(200);
   }
   return page.evaluate(() => {
+    const tileMediaSrc = tile => {
+      const vt = tile.querySelector('flow-video-tile');
+      if (!vt) return '';
+      const vid = vt.querySelector('video[aria-label="Generated video"],video');
+      if (vid && vid.src && !vid.src.startsWith('blob:')) return vid.src;
+      const img = vt.querySelector('img[alt="Generated video thumbnail"]');
+      return img?.src || '';
+    };
     const srcs = [];
     const topVideoSrcs = [];
     const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container'));
-    // Track exact DOM nodes so refreshing an older tile's signed thumbnail URL cannot spoof a new clip.
+    // Track exact DOM nodes and both <video>/<img > sources so top-4 video swaps never match stale clips.
     window.__sfPriorTileSet = new WeakSet(tiles);
     window.__sfPriorTopTile = tiles[0] || null;
     for (const tile of tiles) {
-      const img = tile.querySelector('flow-video-tile img[alt="Generated video thumbnail"]');
-      if (img && img.src) {
-        srcs.push(img.src);
-        if (topVideoSrcs.length < 4) topVideoSrcs.push(img.src);
+      const src = tileMediaSrc(tile);
+      if (src) {
+        srcs.push(src);
+        if (topVideoSrcs.length < 4) topVideoSrcs.push(src);
       }
     }
-    return { srcs, topVideoSrcs, tileCount: tiles.length };
+    return {
+      srcs,
+      topVideoSrcs,
+      topZeroSrc: tiles[0] ? tileMediaSrc(tiles[0]) : '',
+      topZeroAria: (tiles[0]?.getAttribute('aria-label') || '').trim(),
+      tileCount: tiles.length,
+    };
   });
 }
 
@@ -1102,11 +1119,27 @@ async function waitForNewVideoTile(page, snapshot) {
   const anchorVideoSrcs = Array.isArray(snapshot)
     ? priorSrcs.slice(0, 4)
     : (snapshot?.topVideoSrcs || priorSrcs.slice(0, 4));
+  const priorCount = Array.isArray(snapshot) ? priorSrcs.length : Number(snapshot?.tileCount || 0);
+  const topZeroSrc = Array.isArray(snapshot) ? (priorSrcs[0] || '') : String(snapshot?.topZeroSrc || '');
   const deadline = Date.now() + GENERATION_TIMEOUT_MS;
+  let sawNewGeneration = priorCount === 0;
   while (Date.now() < deadline) {
-    const state = await page.evaluate((seen, anchors) => {
+    const state = await page.evaluate((seen, anchors, oldCount, oldZeroSrc) => {
       const seenSet = new Set(seen);
       const anchorSet = new Set(anchors);
+      const tileMedia = tile => {
+        const vt = tile.querySelector('flow-video-tile');
+        if (!vt) return null;
+        const vid = vt.querySelector('video[aria-label="Generated video"],video');
+        if (vid && vid.src && !vid.src.startsWith('blob:')) {
+          return { src: vid.src, ready: true };
+        }
+        const img = vt.querySelector('img[alt="Generated video thumbnail"]');
+        if (img && img.src) {
+          return { src: img.src, ready: Boolean(img.complete && img.naturalWidth > 0) };
+        }
+        return null;
+      };
       const alertText = Array.from(
         document.querySelectorAll('[role="alert"],.mat-mdc-snack-bar-container,.error-message'),
       ).map(node => node.innerText || '').join(' ');
@@ -1117,40 +1150,37 @@ async function waitForNewVideoTile(page, snapshot) {
       }
       const priorSet = window.__sfPriorTileSet;
       const priorTop = window.__sfPriorTopTile;
-      // Flow prepends new generations at the top of the grid; ignore older tiles at or below the prior top tile.
-      let anchorIdx = priorTop ? tiles.indexOf(priorTop) : -1;
-      if (anchorIdx < 0) {
-        anchorIdx = anchorSet.size === 0 ? tiles.length : -1;
-        if (anchorIdx < 0) {
-          for (let i = 0; i < tiles.length; i++) {
-            const img = tiles[i].querySelector('flow-video-tile img[alt="Generated video thumbnail"]');
-            if (img && img.src && anchorSet.has(img.src)) {
-              anchorIdx = i;
-              break;
-            }
-          }
-        }
-      }
-      const scanLimit = anchorIdx >= 0 ? Math.min(anchorIdx, 2) : 1;
-      for (let i = 0; i < scanLimit; i++) {
-        const tile = tiles[i];
-        if (priorSet && priorSet.has(tile)) continue;
-        const videoTile = tile.querySelector('flow-video-tile');
-        if (!videoTile) continue;
-        const img = videoTile.querySelector('img[alt="Generated video thumbnail"]');
-        const more = tile.querySelector('button[aria-label="More options"]');
-        const progress = tile.querySelector('[role="progressbar"],mat-progress-bar,mat-spinner');
-        const busyText = /\b\d{1,3}%\b|generating|queued/i.test(videoTile.innerText || '');
-        if (img && img.src && !seenSet.has(img.src) && img.complete && img.naturalWidth > 0 && more && !progress && !busyText) {
-          return { failed, readySrc: img.src };
-        }
-      }
-      return { failed, readySrc: null };
-    }, priorSrcs, anchorVideoSrcs);
+      const tileZero = tiles[0];
+      if (!tileZero) return { failed, started: false, readySrc: null };
+      const vtZero = tileZero.querySelector('flow-video-tile');
+      const progressZero = Boolean(tileZero.querySelector('[role="progressbar"],mat-progress-bar,mat-spinner'));
+      const busyZero = Boolean(vtZero && /\b\d{1,3}%\b|generating|queued|creating|starting/i.test(vtZero.innerText || ''));
+      const shiftedDown = Boolean(priorTop && tiles.indexOf(priorTop) >= 1)
+        || Boolean(oldZeroSrc && tiles[1] && tileMedia(tiles[1])?.src === oldZeroSrc);
+      const countGrew = tiles.length > oldCount;
+      const zeroNewAnchor = oldCount > 0 && tiles.indexOf(priorTop) !== 0 && !anchorSet.has(tileMedia(tileZero)?.src || '');
+      const started = progressZero || busyZero || countGrew || shiftedDown;
+
+      // Single x1 output always lands at tiles[0]; never fall through to older tiles[1+].
+      const more = tileZero.querySelector('button[aria-label="More options"]');
+      const media = tileMedia(tileZero);
+      const domUntouchedPrior = oldCount > 0 && !countGrew && priorSet && priorSet.has(tileZero) && media?.src === oldZeroSrc;
+      const ready = Boolean(
+        vtZero && media && media.src && media.ready
+        && !seenSet.has(media.src) && media.src !== oldZeroSrc && !domUntouchedPrior
+        && more && !progressZero && !busyZero && (started || zeroNewAnchor),
+      );
+      return {
+        failed,
+        started: Boolean(started || zeroNewAnchor),
+        readySrc: ready ? media.src : null,
+      };
+    }, priorSrcs, anchorVideoSrcs, priorCount, topZeroSrc);
     if (state.failed) {
       throw new FlowAutomationError('Google Flow reported a credit limit or generation failure; no retry or purchase was made.');
     }
-    if (state.readySrc) return state.readySrc;
+    if (state.started) sawNewGeneration = true;
+    if (state.readySrc && sawNewGeneration) return state.readySrc;
     await delay(2500);
   }
   throw new FlowAutomationError('Google Flow generation did not finish within 25 minutes.');
@@ -1191,7 +1221,11 @@ async function downloadTileClip(page, tileSrc, destination, downloadDir) {
       await page.bringToFront();
       const openedMenu = await page.evaluate(src => {
         const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container'));
-        const tile = tiles.find(node => node.querySelector('img[alt="Generated video thumbnail"]')?.src === src);
+        const tile = tiles.find(node => {
+          const vid = node.querySelector('flow-video-tile video[aria-label="Generated video"],flow-video-tile video');
+          const img = node.querySelector('img[alt="Generated video thumbnail"]');
+          return vid?.src === src || img?.src === src;
+        });
         if (!tile) return false;
         tile.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
         const more = tile.querySelector('button[aria-label="More options"]');
